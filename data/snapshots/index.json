@@ -61,5 +61,12 @@
   "round": 23,
   "generated_at": "2026-12-06T21:25:55+00:00",
   "data_hash": "77384e408fad49389c99832dce609da9dd30e5be16da3c511eae48a212a47796"
+ },
+ {
+  "file": "2026/r23-787c5c44b4.json",
+  "season": 2026,
+  "round": 23,
+  "generated_at": "2026-12-07T02:54:37+00:00",
+  "data_hash": "787c5c44b42f59034b853fe5ce3ccdcf54e5148b2f2f4adc723f35eafeee1cc7"
  }
 ]
