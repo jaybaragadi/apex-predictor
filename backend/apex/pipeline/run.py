@@ -342,6 +342,9 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:  # keep last-good snapshot live
             log.error("ingestion failed (%s); keeping last published snapshot", exc)
             return 2
+    if not raw.results:
+        print(f"season {a.season} has no results yet; keeping last published snapshot")
+        return 0
     # change detection on the source-keyed data
     tmp_hash = data_hash(raw)
     marker = SNAP_DIR / f".source-hash-{a.season}"
