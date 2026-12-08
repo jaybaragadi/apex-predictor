@@ -56,3 +56,14 @@ def test_publish_versioned_and_api(snap, tmp_path, monkeypatch):
     bad = c.post("/api/scenario", json={"base_round": base, "conditions": [
         {"round": nxt["round"], "kind": nxt["kind"], "positions": {"drv_russell": 1, "drv_hamilton": 1}}]})
     assert bad.status_code == 400
+
+
+def test_new_season_without_results_keeps_last_snapshot(tmp_path, monkeypatch):
+    from apex.domain import Event, Season
+    from apex.ingestion import jolpica
+    empty = Season(2027, {}, {}, [Event(1, "Australian Grand Prix", "albert_park", "Australia", "2027-03-07", False)], [])
+    monkeypatch.setattr(jolpica, "fetch_season", lambda year: empty)
+    monkeypatch.setattr(pipeline, "SNAP_DIR", tmp_path)
+    monkeypatch.setattr(pipeline, "build_snapshot", lambda *a, **k: pytest.fail("must not rebuild"))
+    assert pipeline.main(["--season", "2027"]) == 0
+    assert not list(tmp_path.iterdir())
