@@ -1,5 +1,9 @@
 {
   "_doc": "Circuit characteristics used by the circuit-fit model term. 'type' groups circuits that reward similar car traits; 'overtaking' (0 hard .. 1 easy) and 'safety_car' (historical tendency, 0..1) are coarse editorial priors to refine with data.",
+  "bahrain":       {"name": "Bahrain International Circuit","type": "balanced", "overtaking": 0.8, "safety_car": 0.4},
+  "jeddah":        {"name": "Jeddah Corniche Circuit", "type": "street_fast",    "overtaking": 0.6, "safety_car": 0.8},
+  "portimao":      {"name": "Portimão",               "type": "balanced",       "overtaking": 0.5, "safety_car": 0.3},
+  "istanbul":      {"name": "Istanbul Park",          "type": "balanced",       "overtaking": 0.6, "safety_car": 0.4},
   "albert_park":   {"name": "Albert Park",            "type": "street_fast",    "overtaking": 0.5, "safety_car": 0.7},
   "shanghai":      {"name": "Shanghai",               "type": "balanced",       "overtaking": 0.7, "safety_car": 0.4},
   "suzuka":        {"name": "Suzuka",                 "type": "high_downforce", "overtaking": 0.3, "safety_car": 0.3},
