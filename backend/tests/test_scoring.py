@@ -20,9 +20,17 @@ def test_no_fastest_lap_bonus_from_2025_but_present_2019_2024():
     assert ruleset_for(2018).points_for("race", 1, fastest_lap=True) == 25
 
 
-@pytest.mark.parametrize("frac,expected", [(0.2, 6), (0.4, 13), (0.6, 19), (0.8, 25), (1.0, 25)])
+@pytest.mark.parametrize("frac,expected", [(0.2, 6), (0.25, 13), (0.4, 13), (0.5, 19), (0.6, 19), (0.75, 25),
+                                            (0.8, 25), (1.0, 25)])
 def test_shortened_race_bands(frac, expected):
     assert ruleset_for(2026).points_for("race", 1, distance_fraction=frac) == expected
+
+
+def test_50_to_75_percent_column_changed_in_2026_and_carries_into_2027():
+    p = lambda yr: [ruleset_for(yr).points_for("race", i, distance_fraction=0.6) for i in range(1, 11)]
+    assert p(2025) == [19, 14, 12, 9, 8, 6, 5, 3, 2, 1]
+    assert p(2026) == p(2027) == [19, 14, 12, 10, 8, 6, 4, 3, 2, 1]
+    assert ruleset_for(2027).version == "2026"
 
 
 def test_no_points_before_two_laps_and_sprint_half_distance():

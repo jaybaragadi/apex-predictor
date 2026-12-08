@@ -84,7 +84,7 @@ export function Methodology() {
         <h2>Known limitations</h2>
         <ul>
           <li>Settings are tuned and evaluated on the same season. With archived seasons loaded, tuning moves to earlier years only.</li>
-          <li>No preseason forecast for 2026: the pipeline supports a prior from last season (discounted after a regulation reset), but the 2025 archive is not loaded yet.</li>
+          <li>No preseason forecast for {S.meta.season}: the pipeline supports a prior from last season (discounted after a regulation reset), but the {S.meta.season - 1} archive is not loaded yet.</li>
           <li>Weather, tyre degradation, strategy and grid penalties are not modelled from data yet. The wet-race option is a stated assumption.</li>
           <li>Circuit types and safety-car tendencies are coarse editorial categories.</li>
           <li>Countback inside a simulation uses wins, then seconds, then thirds. Deeper ties are vanishingly rare.</li>
@@ -94,7 +94,7 @@ export function Methodology() {
       <section className="panel prose">
         <h2>Data, grid changes and corrections</h2>
         <p>Results, standings and calendar come from the Jolpica F1 API (Ergast-compatible). Our recomputed standings must match the published table exactly before a snapshot is published; FIA classifications win any disagreement through an explicit corrections file.</p>
-        <p><b>Points check:</b> {S.validation.points_issues.length === 0 ? "every result matches the 2026 points tables." : `${S.validation.points_issues.length} results differ and are under review.`}</p>
+        <p><b>Points check:</b> {S.validation.points_issues.length === 0 ? `every result matches the ${S.meta.season} points tables.` : `${S.validation.points_issues.length} results differ and are under review.`}</p>
         <p><b>Next-round entry list:</b> {S.grid.field_notes.map((n: any) => n.note ?? n.type).join(" ")}</p>
         <h3>Grid changes detected this season</h3>
         <ul className="changes">

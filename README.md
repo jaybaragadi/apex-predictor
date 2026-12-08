@@ -54,7 +54,8 @@ backend/tests/          pytest suite (scoring, elimination, simulation, grid, pi
 frontend/               React + TypeScript (Vite). Dashboard, champion celebration,
                         drivers, What-If simulator (browser Monte Carlo), pathways,
                         history replay, methodology.
-data/seed/2026/         results, sprints, qualifying, calendar (pulled from Jolpica)
+data/seed/<year>/       results, sprints, qualifying, calendar (2026 pulled from Jolpica;
+                        2027 holds the calendar and grid only, until results exist)
 data/circuits.json      circuit types and priors
 data/snapshots/         published, versioned prediction snapshots
 database/migrations/    PostgreSQL / Supabase schema for when you move off JSON snapshots
@@ -67,7 +68,7 @@ database/migrations/    PostgreSQL / Supabase schema for when you move off JSON 
 # backend
 cd backend && pip install -r requirements.txt
 python -m pytest -q
-python -m apex.pipeline.run --season 2026 --source jolpica      # live data
+python -m apex.pipeline.run --season 2027 --source jolpica      # live data
 python -m apex.pipeline.run --season 2026 --source seed --force # bundled data, offline
 uvicorn apex.api.main:app --reload
 
@@ -89,7 +90,9 @@ a new versioned snapshot, which redeploys the frontend. A full 200k-simulation
 run with history replay and tuning takes about two minutes.
 
 New seasons need no code: the calendar, grid and points rules are discovered
-from data and `rules.ruleset_for(year)`. When the FIA changes scoring, add a
+from data and `rules.ruleset_for(year)`. A season with no results yet publishes
+nothing, so the previous season's snapshot stays live until the new season's
+first session is classified. When the FIA changes scoring, add a
 `RuleSet` and have a human verify it before it activates.
 
 ## Model quality (2026, rolling next-race backtest, R4–R20)

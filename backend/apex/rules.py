@@ -14,7 +14,7 @@ FULL_GP_2010 = (25, 18, 15, 12, 10, 8, 6, 4, 2, 1)
 
 @dataclass(frozen=True)
 class ShortenedBand:
-    """Points for a race whose completed distance is <= `max_fraction` of scheduled."""
+    """Points for a race whose completed distance is < `max_fraction` of scheduled."""
 
     max_fraction: float
     points: tuple[int, ...]
@@ -28,7 +28,7 @@ class RuleSet:
     race_points: tuple[int, ...]
     sprint_points: tuple[int, ...] = ()
     fastest_lap_point: bool = False  # +1 for fastest lap if classified in top 10
-    # Bands are checked in order; the first band whose max_fraction >= distance wins.
+    # Bands are checked in order; the first band whose max_fraction > distance wins.
     # Distance above the last band => full points.
     shortened_race_bands: tuple[ShortenedBand, ...] = ()
     min_laps_for_any_points: int = 2
@@ -68,7 +68,7 @@ class RuleSet:
         tbl = self.race_points
         if distance_fraction < 1.0:
             for band in self.shortened_race_bands:
-                if distance_fraction <= band.max_fraction:
+                if distance_fraction < band.max_fraction:
                     tbl = band.points
                     break
         pts = tbl[position - 1] if position <= len(tbl) else 0
@@ -77,12 +77,19 @@ class RuleSet:
         return pts
 
 
-# Reduced-points schedule introduced for 2022 and carried into later seasons.
-# Verify against the current FIA Sporting Regulations before each season.
+# Reduced-points schedule introduced for 2022 and used through 2025.
 SHORTENED_2022 = (
     ShortenedBand(0.25, (6, 4, 3, 2, 1)),
     ShortenedBand(0.50, (13, 10, 8, 6, 5, 4, 3, 2, 1)),
     ShortenedBand(0.75, (19, 14, 12, 9, 8, 6, 5, 3, 2, 1)),
+)
+
+# FIA F1 Regulations Section A, Article A2.2.1 (2026 Iss 01 and Iss 03): the 50-75% column
+# changed to 19-14-12-10-8-6-4-3-2-1. Verify against the current regulations before each season.
+SHORTENED_2026 = (
+    ShortenedBand(0.25, (6, 4, 3, 2, 1)),
+    ShortenedBand(0.50, (13, 10, 8, 6, 5, 4, 3, 2, 1)),
+    ShortenedBand(0.75, (19, 14, 12, 10, 8, 6, 4, 3, 2, 1)),
 )
 
 RULESETS: tuple[RuleSet, ...] = (
@@ -98,9 +105,14 @@ RULESETS: tuple[RuleSet, ...] = (
             shortened_race_bands=(ShortenedBand(0.75, tuple(p / 2 for p in FULL_GP_2010)),)),
     RuleSet("2022", 2022, 2024, FULL_GP_2010, sprint_points=(8, 7, 6, 5, 4, 3, 2, 1),
             fastest_lap_point=True, shortened_race_bands=SHORTENED_2022),
-    RuleSet("2025", 2025, None, FULL_GP_2010, sprint_points=(8, 7, 6, 5, 4, 3, 2, 1),
+    RuleSet("2025", 2025, 2025, FULL_GP_2010, sprint_points=(8, 7, 6, 5, 4, 3, 2, 1),
             fastest_lap_point=False, shortened_race_bands=SHORTENED_2022,
-            notes="Fastest-lap bonus abolished from 2025. 2026 uses the same points tables."),
+            notes="Fastest-lap bonus abolished from 2025."),
+    RuleSet("2026", 2026, None, FULL_GP_2010, sprint_points=(8, 7, 6, 5, 4, 3, 2, 1),
+            fastest_lap_point=False, shortened_race_bands=SHORTENED_2026,
+            notes="FIA F1 Regulations Section A, Art. A2.2 (2026 Iss 03). Appendix A9 lists no points "
+                  "changes for 2027 and the 2027 Section B (Iss 01) does not touch scoring, so 2027 uses "
+                  "the same tables."),
 )
 
 # Seasons with a major technical-regulation reset: older car performance is
