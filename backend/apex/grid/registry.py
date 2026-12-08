@@ -9,8 +9,10 @@ Everything that can change in F1 is data here, never code:
   successor/predecessor links are explicit, so history is never split.
 * Each sync compares source records against stored identities and emits a
   change log (new driver, team switch, number change, new team, rename).
-  Ambiguous matches (same name, different source id) go to a review queue
-  instead of being merged automatically.
+  The same source id with the same name from another source (e.g. the bundled
+  seed vs live Jolpica, which share Jolpica ids) is linked to the existing
+  identity. Ambiguous matches (same name, different source id) go to a review
+  queue instead of being merged automatically.
 * Entry status distinguishes ``announced`` / ``confirmed`` / ``participated``;
   only confirmed entries or actual participation feed the simulator. Rumours
   never do.
@@ -41,6 +43,7 @@ class Registry:
         reg = cls(raw.get("drivers", {}), raw.get("teams", {}), raw.get("assignments", []),
                   raw.get("review_queue", []), raw.get("change_log", []))
         reg._reindex()
+        reg.merge_cross_source_duplicates()
         return reg
 
     def save(self, path: Path) -> None:
@@ -60,6 +63,11 @@ class Registry:
     def resolve_driver(self, source: str, source_id: str, full_name: str, code: str = "",
                        season: int | None = None, number: int | None = None) -> str:
         did = self._src_driver.get((source, source_id))
+        if did is None:
+            did = self._cross_source_match(source, source_id, full_name)
+            if did is not None:
+                self.drivers[did]["source_ids"][source] = source_id
+                self._src_driver[(source, source_id)] = did
         if did is None:
             same_name = [k for k, d in self.drivers.items() if d["name"].casefold() == full_name.casefold()]
             did = f"drv_{source_id}"
@@ -86,9 +94,71 @@ class Registry:
             d["numbers"][str(season)] = number
         return did
 
+    def _cross_source_match(self, source: str, source_id: str, full_name: str) -> str | None:
+        for did, d in self.drivers.items():
+            if (source not in d["source_ids"] and source_id in d["source_ids"].values()
+                    and d["name"].casefold() == full_name.casefold()):
+                return did
+        return None
+
+    def merge_cross_source_duplicates(self) -> list[tuple[str, str]]:
+        """Merge review-queue duplicates that are the same source id and name
+        from different sources into the existing identity."""
+        merged = []
+        for item in list(self.review_queue):
+            dup = item.get("new")
+            if item.get("type") != "possible_duplicate_driver" or dup not in self.drivers:
+                continue
+            d = self.drivers[dup]
+            for into in item.get("existing", []):
+                e = self.drivers.get(into)
+                if (e and e["name"].casefold() == d["name"].casefold()
+                        and not set(e["source_ids"]) & set(d["source_ids"])
+                        and set(e["source_ids"].values()) & set(d["source_ids"].values())):
+                    self.merge_driver(dup, into)
+                    merged.append((dup, into))
+                    break
+        return merged
+
+    def merge_driver(self, dup: str, into: str) -> None:
+        d, e = self.drivers.pop(dup), self.drivers[into]
+        e["source_ids"].update(d["source_ids"])
+        for season, num in d.get("numbers", {}).items():
+            e["numbers"].setdefault(season, num)
+        if not e.get("code"):
+            e["code"] = d.get("code", "")
+        seen = {(a["season"], a["round"]) for a in self.assignments if a["driver"] == into}
+        kept = []
+        for a in self.assignments:
+            if a["driver"] == dup:
+                if (a["season"], a["round"]) in seen:
+                    continue
+                a = {**a, "driver": into}
+            kept.append(a)
+        self.assignments = kept
+        log, keys = [], set()
+        for c in self.change_log:
+            if c.get("driver") == dup:
+                if c["type"] == "new_driver":
+                    continue
+                c = {**c, "driver": into}
+            k = json.dumps(c, sort_keys=True)
+            if c.get("driver") == into and k in keys:
+                continue
+            keys.add(k)
+            log.append(c)
+        self.change_log = log
+        self.review_queue = [q for q in self.review_queue if q.get("new") != dup]
+        self._log("driver_merged", driver=into, merged=dup)
+        self._reindex()
+
     def resolve_team(self, source: str, source_id: str, name: str, season: int | None = None,
                      color: str | None = None) -> str:
         tid = self._src_team.get((source, source_id))
+        if tid is None and f"team_{source_id}" in self.teams:
+            tid = f"team_{source_id}"
+            self.teams[tid]["source_ids"][source] = source_id
+            self._src_team[(source, source_id)] = tid
         if tid is None:
             tid = f"team_{source_id}"
             self.teams[tid] = {"name": name, "aliases": [name], "source_ids": {source: source_id},

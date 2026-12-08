@@ -44,6 +44,43 @@ def test_ambiguous_name_goes_to_review_queue():
     assert len(reg.drivers) == 2  # not merged automatically
 
 
+def test_same_id_from_another_source_is_linked_not_duplicated():
+    reg = Registry()
+    a = reg.resolve_driver("seed", "albon", "Alexander Albon", "ALB", 2026, 23)
+    t = reg.resolve_team("seed", "williams", "Williams", 2026, "#1868db")
+    assert reg.resolve_driver("jolpica", "albon", "Alexander Albon", "ALB", 2026, 23) == a
+    assert reg.resolve_team("jolpica", "williams", "Williams", 2026) == t
+    assert len(reg.drivers) == 1 and not reg.review_queue
+    assert reg.drivers[a]["source_ids"] == {"seed": "albon", "jolpica": "albon"}
+    assert reg.teams[t]["source_ids"] == {"seed": "williams", "jolpica": "williams"}
+    assert reg.teams[t]["colors"] == {"2026": "#1868db"}
+
+
+def test_existing_cross_source_duplicates_are_merged_on_load(tmp_path):
+    reg = Registry()
+    reg.drivers = {
+        "drv_albon": {"name": "Alexander Albon", "code": "ALB", "source_ids": {"seed": "albon"}, "numbers": {"2026": 23}},
+        "drv_albon_2": {"name": "Alexander Albon", "code": "ALB", "source_ids": {"jolpica": "albon"}, "numbers": {"2026": 23}},
+        "drv_smith_2": {"name": "John Smith", "code": "", "source_ids": {"jolpica": "smith_2"}, "numbers": {}},
+        "drv_smith": {"name": "John Smith", "code": "", "source_ids": {"jolpica": "smith"}, "numbers": {}},
+    }
+    for rnd in (1, 2):
+        reg.record_participation(2026, rnd, "drv_albon", "team_williams", 23)
+    for rnd in (1, 2, 3):
+        reg.record_participation(2026, rnd, "drv_albon_2", "team_williams", 23)
+    reg.review_queue = [
+        {"type": "possible_duplicate_driver", "new": "drv_albon_2", "existing": ["drv_albon"], "name": "Alexander Albon"},
+        {"type": "possible_duplicate_driver", "new": "drv_smith_2", "existing": ["drv_smith"], "name": "John Smith"},
+    ]
+    reg.save(tmp_path / "r.json")
+    reg = Registry.load(tmp_path / "r.json")
+    assert "drv_albon_2" not in reg.drivers
+    assert reg.drivers["drv_albon"]["source_ids"] == {"seed": "albon", "jolpica": "albon"}
+    assert sorted(a["round"] for a in reg.assignments if a["driver"] == "drv_albon") == [1, 2, 3]
+    assert reg.resolve_driver("jolpica", "albon", "Alexander Albon") == "drv_albon"
+    assert [q["new"] for q in reg.review_queue] == ["drv_smith_2"]  # genuinely ambiguous stays queued
+
+
 def test_future_field_prefers_confirmed_entries():
     reg = Registry()
     for d in ["a", "b"]:
